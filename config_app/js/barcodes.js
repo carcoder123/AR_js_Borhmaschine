@@ -66,7 +66,7 @@
    */
   function drawBarcode(value, size, type) {
     var t = typeInfo(type || currentType);
-    if (!hasPattern(value, t)) return null;
+    if (!hasPattern(value, type || currentType)) return null;
 
     size = size || t.total;
     var canvas = document.createElement('canvas');
