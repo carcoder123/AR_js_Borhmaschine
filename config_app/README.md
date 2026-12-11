@@ -13,9 +13,9 @@ automatisch neu.
   `index.html` = erste Maschine, `index.html?machine=<id>` = bestimmte Maschine.
   Konfiguration: `config/machines.json` (Registry + globale Kamera-Einstellungen)
   und `config/machines/<id>.json` (Marker pro Maschine).
-- **Barcode-Marker verwalten** – Anlegen (freie Werte 0–7), Bearbeiten, Löschen
-- **Barcode-Bilder erzeugen** – offline im Browser, pixelidentisch zur
-  offiziellen artoolkit-Collection (3x3 Hamming 6/3), Upload + Download als PNG
+- **Barcode-Marker verwalten** – Anlegen (Werte 0–511), Bearbeiten, Löschen
+- **Barcode-Bilder erzeugen** – offline im Browser, aus der offiziellen
+  artoolkit-Collection (4x4 BCH 13/9/3 u. a. 7 Formate), Upload + Download als PNG
 - **Anleitungsbilder hinterlegen** – Datei auswählen oder neu hochladen
   (`images/`), Größe/Position/Hintergrund konfigurieren
 - **3D-Modelle hinterlegen** – `.glb` hochladen (`3d_models/`), Position,
@@ -32,10 +32,12 @@ Alles landet in **einem Commit** pro „Speichern & Pushen“
 
 ## Wichtig: Format-Grenze
 
-Der Barcode-Typ `3x3_HAMMING63` hat physikalisch genau **8 gültige Codes
-(Werte 0–7)**. 0–4 sind belegt, 5–7 sind frei. Wer mehr Marker braucht,
-muss auf `3x3` (64 Werte) umstellen – dann sind aber **alle** Barcode-Bilder
-neu zu erzeugen und auszudrucken.
+Verwendet wird der Barcode-Typ `4x4_BCH_13_9_3` mit **512 gültigen Codes
+(Werte 0–511)**. 0–4 sind belegt, der Rest ist frei.
+
+Beim Wechsel des Barcode-Typs (Globale Einstellungen) werden **alle**
+Barcode-Bilder neu erzeugt – die App fragt beim Typwechsel automatisch danach.
+Die ausgedruckten Marker an den Maschinen müssen dann ersetzt werden.
 
 ## Wichtig: nicht per Doppelklick öffnen (Firefox)
 
@@ -74,7 +76,8 @@ config_app/
 ├── index.html        # App-UI
 ├── css/app.css
 ├── js/app.js         # UI-Logik, Formulare, Vorschau
-├── js/barcodes.js    # Barcode-Generator (8 Muster, offline)
+├── js/barcodes.js    # Barcode-Generator (tabellenbasiert, offline)
+├── js/barcodes_data.js # Muster-Tabelle für 7 Formate (auto-generiert)
 ├── js/gh.js          # GitHub-API (Lesen + Commit über Git-Data-API)
 └── lib/qrcode.js     # QR-Generator (MIT, Kazuhiko Arase)
 ```

@@ -1,84 +1,107 @@
 /**
- * Barcode-Generator für AR.js 3x3 Hamming 6/3 Matrix-Marker.
+ * Barcode-Generator für AR.js Matrix-Marker (tabellenbasiert).
  *
- * Die 8 Muster wurden pixelgenau aus der offiziellen Sammlung
- * (artoolkit-barcode-markers-collection, Ordner 3x3_hamming_6_3)
- * dekodiert und werden hier 1:1 nachgezeichnet – die erzeugten PNGs
- * sind daher identisch mit den Originalen (944x944 px, schwarzer
- * Grund, 3x3-Zellen à 157 px, Rand 236 px).
+ * Muster + Geometrie stammen aus barcodes_data.js (auto-generiert aus der
+ * offiziellen artoolkit-barcode-markers-collection). Verfügbare Typen:
+ *   4x4_BCH_13_9_3 (512 Werte, Standard), 4x4_BCH_13_5_5 (32),
+ *   5x5_BCH_22_12_5 (4096), 5x5_BCH_22_7_7 (128),
+ *   3x3_PARITY65 (32), 3x3 (64), 3x3_HAMMING63 (8, Legacy).
  *
- * Hinweis: Das Format 3x3_HAMMING63 hat physikalisch genau 8 gültige
- * Codes (Werte 0-7). Für mehr Marker müsste ein anderes Barcode-Format
- * genutzt werden (z. B. 3x3 ohne Hamming, 64 Werte).
+ * Zeichnen: dunkler Grund (in der Sammlung: schwarz), helle Zellen bei
+ * Bit=1. Zellgrenzen kumulativ per floor – für 4x4_BCH_13_9_3,
+ * 4x4_BCH_13_5_5 und 3x3 damit pixelidentisch zum Original; die übrigen
+ * Typen weichen an Zellrändern um ≤1 px ab (strukturell identisch,
+ * für Druck und Erkennung irrelevant).
  */
 
 (function(global) {
   'use strict';
 
-  // Bit-Raster (3x3, Zeile für Zeile, 1 = weiße Zelle) pro Barcode-Wert,
-  // dekodiert aus den offiziellen Marker-PNGs.
-  var PATTERNS = {
-    0: [0,1,1, 1,1,1, 0,1,1],
-    1: [0,1,1, 1,0,0, 0,0,1],
-    2: [0,1,0, 0,1,1, 0,0,1],
-    3: [0,1,0, 0,0,0, 0,1,1],
-    4: [0,0,1, 0,1,0, 0,1,1],
-    5: [0,0,1, 0,0,1, 0,0,1],
-    6: [0,0,0, 1,1,0, 0,0,1],
-    7: [0,0,0, 1,0,1, 0,1,1]
-  };
+  var DATA = global.ARCodesData;
+  if (!DATA || !DATA.types) {
+    throw new Error('barcodes_data.js (Muster-Tabelle) wurde nicht geladen.');
+  }
 
-  var MAX_VALUE = 7;
+  var TYPES = Object.keys(DATA.types);
+  var DEFAULT_TYPE = '4x4_BCH_13_9_3';
+  if (!DATA.types[DEFAULT_TYPE]) DEFAULT_TYPE = TYPES[0];
+  var currentType = DEFAULT_TYPE;
 
-  function hasPattern(value) {
-    return PATTERNS.hasOwnProperty(value) && PATTERNS[value] !== null;
+  function typeInfo(type) {
+    var t = DATA.types[type];
+    if (!t) throw new Error('Unbekannter Barcode-Typ: ' + type);
+    return t;
+  }
+
+  function hasType(type) {
+    return !!(type && DATA.types[type]);
+  }
+
+  function setType(type) {
+    if (!hasType(type)) throw new Error('Unbekannter Barcode-Typ: ' + type);
+    currentType = type;
+  }
+
+  function getType() {
+    return currentType;
+  }
+
+  /** Höchster gültiger Barcode-Wert (inklusive) für den Typ */
+  function maxValue(type) {
+    return typeInfo(type || currentType).count - 1;
+  }
+
+  function hasPattern(value, type) {
+    var t = typeInfo(type || currentType);
+    return typeof value === 'number' && isFinite(value) &&
+      value === Math.floor(value) && value >= 0 && value < t.count;
   }
 
   /**
    * Zeichnet einen Barcode-Marker auf ein Canvas
-   * @param {number} value     Barcode-Wert 0-7
-   * @param {number} size      Ausgabegröße in Pixel (Standard 944 wie das Original)
+   * @param {number} value  Barcode-Wert (0 … count-1, typabhängig)
+   * @param {number} size   Ausgabegröße in Pixeln
+   * @param {string} [type] Barcode-Typ (Standard: aktuell gewählter Typ)
+   * @returns {HTMLCanvasElement|null} null, wenn der Wert ungültig ist
    */
-  function drawBarcode(value, size) {
-    size = size || 944;
-    if (!hasPattern(value)) return null;
+  function drawBarcode(value, size, type) {
+    var t = typeInfo(type || currentType);
+    if (!hasPattern(value, t)) return null;
 
+    size = size || t.total;
     var canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
     var ctx = canvas.getContext('2d');
 
-    // Schwarzer Grund (wie im Original: bis zum Rand schwarz)
-    ctx.fillStyle = '#000000';
+    // Grund + helle Zellen (Sammlung: schwarzer Grund, hell = 1)
+    var bg = (t.bg === 0) ? '#000000' : '#ffffff';
+    var fg = (t.bg === 0) ? '#ffffff' : '#000000';
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, size, size);
 
-    // Original-Geometrie: Musterbereich 471 px bei 944 px Gesamtgröße,
-    // Rand 236 px, Zellen 157 px
-    var scale = size / 944;
-    var offset = Math.round(236 * scale);
-    var cell = (size - 2 * offset) / 3;
+    var scale = size / t.total;
+    var offset = t.offset * scale;
+    var cell = (t.pattern * scale) / t.grid;
 
-    var bits = PATTERNS[value];
-    ctx.fillStyle = '#ffffff';
-    for (var i = 0; i < 9; i++) {
-      if (!bits[i]) continue;
-      var r = Math.floor(i / 3);
-      var c = i % 3;
-      ctx.fillRect(
-        Math.floor(offset + c * cell),
-        Math.floor(offset + r * cell),
-        Math.ceil(cell),
-        Math.ceil(cell)
-      );
+    var bits = t.patterns.substr(value * t.grid * t.grid, t.grid * t.grid);
+    ctx.fillStyle = fg;
+    for (var i = 0; i < bits.length; i++) {
+      if (bits.charAt(i) !== '1') continue;
+      var r = Math.floor(i / t.grid);
+      var c = i % t.grid;
+      var x0 = Math.floor(offset + c * cell);
+      var x1 = Math.floor(offset + (c + 1) * cell);
+      var y0 = Math.floor(offset + r * cell);
+      var y1 = Math.floor(offset + (r + 1) * cell);
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     }
     return canvas;
   }
 
-  /**
-   * Erzeugt den Barcode als PNG-Blob (zum Upload oder Download)
-   */
-  function toBlob(value, size) {
-    var canvas = drawBarcode(value, size);
+  /** Erzeugt den Barcode als PNG-Blob (zum Upload oder Download) */
+  function toBlob(value, size, type) {
+    var canvas = drawBarcode(value, size, type);
     if (!canvas) return Promise.reject(new Error('Unbekannter Barcode-Wert: ' + value));
     return new Promise(function(resolve, reject) {
       canvas.toBlob(function(blob) {
@@ -88,8 +111,12 @@
   }
 
   global.ARCodes = {
-    PATTERNS: PATTERNS,
-    MAX_VALUE: MAX_VALUE,
+    TYPES: TYPES,
+    DEFAULT_TYPE: DEFAULT_TYPE,
+    hasType: hasType,
+    setType: setType,
+    getType: getType,
+    maxValue: maxValue,
     hasPattern: hasPattern,
     drawBarcode: drawBarcode,
     toBlob: toBlob

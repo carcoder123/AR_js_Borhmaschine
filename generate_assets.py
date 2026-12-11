@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
-Generiert AR.js 3x3_hamming_6_3 Barcode-Bilder aus dem offiziellen
+Generiert AR.js 4x4 BCH 13/9/3 Barcode-Bilder aus dem offiziellen
 artoolkit-barcode-markers-collection Repo.
+
+Das Format 4x4_BCH_13_9_3 hat 512 gültige Werte (0-511) und wird von
+AR.js als matrixCodeType "4x4_BCH_13_9_3" dekodiert.
 
 Verwendung:
     python3 generate_assets.py [marker_dir] [qr_dir]
@@ -11,13 +14,17 @@ import sys
 import os
 import urllib.request
 
+BARCODE_TYPE = '4x4_BCH_13_9_3'
+BARCODE_FOLDER = '4x4_bch_13_9_3'
+MAX_VALUE = 511
+
 
 def download_barcode(value, filename):
     """Lädt einen Barcode aus dem offiziellen AR.js barcode collection Repo."""
     url = (
         "https://raw.githubusercontent.com/"
         "nicolocarpignoli/artoolkit-barcode-markers-collection/"
-        "master/3x3_hamming_6_3/"
+        f"master/{BARCODE_FOLDER}/"
         f"{value}.png"
     )
     print(f"  Download {value}.png from {url}")
@@ -46,7 +53,7 @@ if __name__ == '__main__':
 
     import urllib.parse
 
-    print('Generiere AR.js 3x3_hamming_6_3 Barcode-Bilder (aus offiziellem Repo):')
+    print(f'Generiere AR.js {BARCODE_TYPE} Barcode-Bilder (aus offiziellem Repo, gültige Werte 0-{MAX_VALUE}):')
     for i in range(5):
         filename = os.path.join(marker_dir, f'barcode_{i}.png')
         download_barcode(i, filename)

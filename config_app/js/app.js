@@ -71,6 +71,13 @@
       .replace(/^-+|-+$/g, '') || 'maschine';
   }
 
+  /** Aktuell gewählter Barcode-Typ (globale Einstellungen), mit Fallback */
+  function currentBarcodeType() {
+    var sel = $('#g-matrix');
+    var v = sel ? sel.value : '';
+    return ARCodes.hasType(v) ? v : ARCodes.DEFAULT_TYPE;
+  }
+
   function setStatus(msg, kind) {
     var s = $('#status');
     s.textContent = msg;
@@ -124,7 +131,8 @@
   function freeValues() {
     var used = usedValues();
     var free = [];
-    for (var i = 0; i <= ARCodes.MAX_VALUE; i++) {
+    var max = ARCodes.maxValue(currentBarcodeType());
+    for (var i = 0; i <= max; i++) {
       if (used.indexOf(i) === -1) free.push(i);
     }
     return free;
@@ -325,7 +333,7 @@
       var item = el('div', { 'class': 'marker-item' + (idx === state.selected ? ' active' : '') });
       var thumb = el('canvas', { width: 64, height: 64, 'class': 'thumb' });
       var c = thumb.getContext('2d');
-      var src = ARCodes.drawBarcode(m.value, 64);
+      var src = ARCodes.drawBarcode(m.value, 64, currentBarcodeType());
       if (src) c.drawImage(src, 0, 0);
       var label = el('div', { 'class': 'marker-label' });
       label.innerHTML = '<b>' + esc(m.title) + '</b><br><span class="dim">Barcode ' + m.value +
@@ -344,20 +352,40 @@
 
     var add = $('#add-zone');
     add.innerHTML = '';
-    var free = freeValues();
-    if (!free.length) {
-      add.innerHTML = '<p class="dim">Alle ' + (ARCodes.MAX_VALUE + 1) + ' Barcodes (0–' + ARCodes.MAX_VALUE + ') sind bei dieser Maschine belegt.</p>';
+    var used = usedValues();
+    var max = ARCodes.maxValue(currentBarcodeType());
+    if (used.length > max) {
+      add.innerHTML = '<p class="dim">Alle ' + (max + 1) + ' Barcodes (0–' + max + ') sind bei dieser Maschine belegt.</p>';
     } else {
       var p = el('p', { 'class': 'dim' });
-      p.textContent = 'Neuer Marker (freie Barcodes):';
+      p.textContent = 'Neuer Marker – Barcode-Wert (0–' + max + '):';
       add.appendChild(p);
       var row = el('div', { 'class': 'free-row' });
-      free.forEach(function(v) {
-        var b = el('button', { 'class': 'btn small free-value' });
-        b.textContent = v;
-        b.addEventListener('click', function() { addMarker(v); });
-        row.appendChild(b);
+      var input = el('input', { type: 'number', min: '0', max: String(max), step: '1', style: 'width:6em' });
+      // Ersten freien Wert vorschlagen
+      var firstFree = 0;
+      while (firstFree <= max && used.indexOf(firstFree) !== -1) firstFree++;
+      input.value = String(Math.min(firstFree, max));
+      var btn = el('button', { 'class': 'btn small' });
+      btn.textContent = 'Marker anlegen';
+      var doAdd = function() {
+        var v = parseInt(input.value, 10);
+        if (isNaN(v) || v < 0 || v > max) {
+          setStatus('Ungültiger Barcode-Wert (0–' + max + ').', 'err');
+          return;
+        }
+        if (used.indexOf(v) !== -1) {
+          setStatus('Barcode ' + v + ' ist bei dieser Maschine schon belegt.', 'err');
+          return;
+        }
+        addMarker(v);
+      };
+      btn.addEventListener('click', doAdd);
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); doAdd(); }
       });
+      row.appendChild(input);
+      row.appendChild(btn);
       add.appendChild(row);
     }
   }
@@ -533,7 +561,7 @@
     if (!m) return;
     var canvas = $('#barcode-preview');
     var c = canvas.getContext('2d');
-    var src = ARCodes.drawBarcode(m.value, 944);
+    var src = ARCodes.drawBarcode(m.value, 944, currentBarcodeType());
     if (src) {
       c.clearRect(0, 0, canvas.width, canvas.height);
       c.drawImage(src, 0, 0, src.width, src.height, 0, 0, canvas.width, canvas.height);
@@ -543,7 +571,7 @@
   async function downloadBarcode() {
     var m = curMarker();
     if (!m) return;
-    var blob = await ARCodes.toBlob(m.value, 944);
+    var blob = await ARCodes.toBlob(m.value, 944, currentBarcodeType());
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'barcode_' + m.value + '.png';
@@ -553,8 +581,9 @@
 
   function queueBarcode(value) {
     var path = MARKER_DIR + 'barcode_' + value + '.png';
-    return ARCodes.toBlob(value, 944).then(function(blob) {
-      state.pending[path] = { data: blob, label: 'Barcode-Bild ' + value, machine: state.selectedMachine };
+    var type = currentBarcodeType();
+    return ARCodes.toBlob(value, 944, type).then(function(blob) {
+      state.pending[path] = { data: blob, label: 'Barcode-Bild ' + value + ' (' + type + ')', machine: state.selectedMachine };
       updateDirty();
       refreshPendingList();
     });
@@ -647,7 +676,7 @@
     $('#g-display-w').value = fmt(s.displayWidth, 640);
     $('#g-display-h').value = fmt(s.displayHeight, 480);
     $('#g-detection').value = s.detectionMode || 'mono_and_matrix';
-    $('#g-matrix').value = s.matrixCodeType || '3x3_HAMMING63';
+    $('#g-matrix').value = ARCodes.hasType(s.matrixCodeType) ? s.matrixCodeType : ARCodes.DEFAULT_TYPE;
     var o = reg.overlay || {};
     $('#g-hide-delay').value = fmt(o.hideDelayMs, 500);
     $('#g-loading-ms').value = fmt(o.loadingMs, 3000);
@@ -1022,6 +1051,32 @@
     $('#btn-check-barcodes').addEventListener('click', checkMissingBarcodes);
     $('#btn-qr-regen').addEventListener('click', regenerateQR);
     $('#btn-gh-test').addEventListener('click', testConnection);
+
+    // Barcode-Typ gewechselt: alle vorhandenen Barcode-Bilder neu erzeugen.
+    // (Vor dem generischen Formular-Listener registriert, damit beim Abbruch
+    // der alte Typ wiederhergestellt wird, bevor gespeichert wird.)
+    $('#g-matrix').addEventListener('change', function() {
+      var newType = this.value;
+      var count = 0;
+      Object.keys(state.machineFiles).forEach(function(id) {
+        count += ((state.machineFiles[id].data || {}).markers || []).length;
+      });
+      if (!count) return;
+      var ok = confirm('Barcode-Typ auf ' + newType + ' wechseln?\n\n' +
+        'Alle ' + count + ' vorhandenen Barcode-Bilder werden im neuen Typ neu erzeugt und zum Upload vorgemerkt.\n' +
+        'Die ausgedruckten Marker an den Maschinen müssen ersetzt werden!');
+      if (!ok) {
+        var saved = (state.registry && state.registry.scene && state.registry.scene.matrixCodeType) || ARCodes.DEFAULT_TYPE;
+        this.value = ARCodes.hasType(saved) ? saved : ARCodes.DEFAULT_TYPE;
+        return;
+      }
+      Object.keys(state.machineFiles).forEach(function(id) {
+        ((state.machineFiles[id].data || {}).markers || []).forEach(function(m) {
+          queueBarcode(m.value);
+        });
+      });
+      setStatus('Barcode-Bilder für ' + count + ' Marker im Typ ' + newType + ' neu erzeugt – mit „Speichern & pushen“ übernehmen. Ausgedruckte Marker nicht vergessen!', 'ok');
+    });
 
     // Formular -> Zustand + Vorschau (live)
     ['input', 'change'].forEach(function(evt) {

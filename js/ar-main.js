@@ -208,7 +208,9 @@
     var arjs = 'sourceType: webcam; sourceWidth: ' + num(s.sourceWidth, 640) + '; sourceHeight: ' + num(s.sourceHeight, 480) +
       '; displayWidth: ' + num(s.displayWidth, 640) + '; displayHeight: ' + num(s.displayHeight, 480) +
       '; debugUIEnabled: false; detectionMode: ' + esc(s.detectionMode || 'mono_and_matrix') +
-      '; matrixCodeType: ' + esc(s.matrixCodeType || '3x3_HAMMING63') + ';';
+      '; matrixCodeType: ' + esc(s.matrixCodeType || '4x4_BCH_13_9_3') +
+      (s.canvasWidth ? '; canvasWidth: ' + num(s.canvasWidth, 640) : '') +
+      (s.canvasHeight ? '; canvasHeight: ' + num(s.canvasHeight, 480) : '') + ';';
 
     scene.setAttribute('embedded', '');
     scene.setAttribute('arjs', arjs);

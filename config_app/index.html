@@ -229,12 +229,17 @@
         <div class="row">
           <label>Barcode-Typ</label>
           <select id="g-matrix">
-            <option value="3x3_HAMMING63">3x3_HAMMING63 (Werte 0–7, aktuell verwendet)</option>
-            <option value="3x3">3x3 (Werte 0–63, andere Marker-Bilder nötig!)</option>
-            <option value="3x3_PARITY65">3x3_PARITY65</option>
+            <option value="4x4_BCH_13_9_3">4x4_BCH_13_9_3 (Werte 0–511, aktuell verwendet)</option>
+            <option value="4x4_BCH_13_5_5">4x4_BCH_13_5_5 (Werte 0–31)</option>
+            <option value="5x5_BCH_22_12_5">5x5_BCH_22_12_5 (Werte 0–4095)</option>
+            <option value="5x5_BCH_22_7_7">5x5_BCH_22_7_7 (Werte 0–127)</option>
+            <option value="3x3_PARITY65">3x3_PARITY65 (Werte 0–31)</option>
+            <option value="3x3">3x3 (Werte 0–63)</option>
+            <option value="3x3_HAMMING63">3x3_HAMMING63 (Werte 0–7, Legacy)</option>
           </select>
           <p class="dim small-print">Achtung: Barcode-Bilder und Typ müssen zusammenpassen. Die mitgelieferten
-          Marker sind 3x3_HAMMING63 (0–7). Bei Wechsel auf 3x3 (0–63) müssen alle Barcode-Bilder neu erzeugt werden.</p>
+          Marker sind 4x4_BCH_13_9_3 (0–511). Beim Typwechsel werden alle Barcode-Bilder automatisch neu
+          erzeugt – die ausgedruckten Marker an den Maschinen müssen ersetzt werden.</p>
         </div>
       </fieldset>
 
@@ -272,6 +277,7 @@
   </main>
 
   <script src="lib/qrcode.js"></script>
+  <script src="js/barcodes_data.js"></script>
   <script src="js/barcodes.js"></script>
   <script src="js/gh.js"></script>
   <script src="js/app.js"></script>

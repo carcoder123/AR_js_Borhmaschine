@@ -9,7 +9,7 @@
  * Hinweise zur AR.js-Event-API (aframe-ar.js):
  * - Bei Marker-Erkennung dispatcht AR.js auf window:
  *     new CustomEvent('markerFound', { detail: markerControls })
- *   mit markerControls.parameters.barcodeValue = Barcode-Nummer (0-7).
+ *   mit markerControls.parameters.barcodeValue = Barcode-Nummer (0-511).
  * - Zusätzlich emittiert das <a-marker>-Element selbst 'markerFound'/'markerLost'.
  * - Beide Wege werden hier unterstützt (Fallback), wichtig ist die Barcode-Nummer.
  */

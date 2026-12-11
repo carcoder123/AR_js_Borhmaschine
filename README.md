@@ -23,15 +23,17 @@ AR_js/
 │   ├── chuck-instruction.svg/.png   # Bohrfutter-Anleitung
 │   ├── speed-instruction.svg/.png   # Drehzahlregler-Anleitung
 │   └── guard-instruction.svg/.png   # Sägeguide-Anleitung
-├── marker/                 # Barcode-Bilder zum Ausdrucken (3x3 Hamming 6/3)
+├── marker/                 # Barcode-Bilder zum Ausdrucken (4x4 BCH 13/9/3)
 │   ├── barcode_0.png       # Einschalter (Barcode 0)
 │   ├── barcode_1.png       # Bohrfutter (Barcode 1)
 │   ├── barcode_2.png       # Drehzahlregler (Barcode 2)
-│   └── barcode_3.png       # Sägeguide (Barcode 3)
+│   ├── barcode_3.png       # Sägeguide (Barcode 3)
+│   └── barcode_4.png       # 3D-Modell (Barcode 4)
 ├── lib/
 │   └── aframe-ar.js        # AR.js-Bundle (lokal, kein CDN nötig)
 ├── config/
-│   └── markers.json        # Zentrale Konfiguration aller Marker
+│   ├── machines.json       # Registry: Maschinen + Kamera-/Erkennungs-Settings
+│   └── machines/           # Marker-Konfiguration pro Maschine
 ├── config_app/             # Web-App zum Verwalten der Marker (siehe unten)
 ├── qr/
 │   └── qr-code.png         # QR-Code zum Öffnen der AR-Seite
@@ -47,8 +49,8 @@ Anleitungstexte pflegt man am einfachsten über die **Config-App** unter
 als Commits ins Repo (GitHub Pages baut automatisch neu). Details:
 `config_app/README.md`.
 
-Wichtig: Der Barcode-Typ `3x3_HAMMING63` hat genau **8 gültige Werte (0–7)**.
-Die Werte 0–4 sind belegt, 5–7 sind frei.
+Wichtig: Verwendet wird der Barcode-Typ `4x4_BCH_13_9_3` mit **512 gültigen
+Werten (0–511)**. Die Werte 0–4 sind belegt, der Rest ist frei.
 
 ## Marker-Übersicht
 
@@ -58,6 +60,7 @@ Die Werte 0–4 sind belegt, 5–7 sind frei.
 | 1 | Bohrfutter | Bohrer spannen |
 | 2 | Drehzahlregler | Geschwindigkeit einstellen |
 | 3 | Sägeguide | Bohrtiefe einstellen |
+| 4 | 3D-Modell | 3D-Modell-Ansicht |
 
 ## Lokaler Test
 
@@ -104,7 +107,7 @@ python3 generate_assets.py marker qr
 
 Die Barcode-Bilder in `marker/` können einfach ausgedruckt werden:
 
-- **Größe:** Mindestens 5x5 cm (größer = bessere Erkennung)
+- **Größe:** Empfohlen 4x4 cm oder größer (kleiner = kürzere Erkennungsreichweite). Unter 4 cm nur mit höherer Detektionsauflösung (`canvasWidth`/`canvasHeight` in `config/machines.json`, z. B. 1280x960)
 - **Papier:** Hochglanz oder matt, kein reflektierendes Material
 - **Aufkleben:** Flach auf der Bohrmaschine anbringen, nicht geknickt
 
@@ -114,17 +117,21 @@ Die Barcode-Bilder in `marker/` können einfach ausgedruckt werden:
 python3 generate_assets.py marker qr
 ```
 
-Erzeugt Barcodes aus dem offiziellen [artoolkit-barcode-markers-collection](https://github.com/nicolocarpignoli/artoolkit-barcode-markers-collection) Repo (3x3_hamming_6_3 Format). Wichtig: Die generierten Marker nur mit `matrixCodeType: 3x3_HAMMING63` in `index.html` verwenden.
+Erzeugt Barcodes aus dem offiziellen [artoolkit-barcode-markers-collection](https://github.com/nicolocarpignoli/artoolkit-barcode-markers-collection) Repo (4x4_bch_13_9_3 Format, Werte 0–511). Wichtig: Die generierten Marker nur mit `matrixCodeType: 4x4_BCH_13_9_3` verwenden (steht in `config/machines.json`).
 
 ## Technische Details
 
 - **AR.js** (https://github.com/AR-js-org/AR.js) – Marker-Erkennung im Browser (Bundle lokal in `lib/aframe-ar.js`)
 - **A-Frame** (https://aframe.io) – 3D-Rendering für AR-Elemente (CDN, Version 1.6.0)
-- **Barcode-Detection** – AR.js 3x3 Hamming 6/3 Matrix-Code (Werte 0–511, hier 0–3)
+- **Barcode-Detection** – AR.js 4x4 BCH 13/9/3 Matrix-Code (512 gültige Werte 0–511, hier 0–4)
   - `<a-marker type="barcode" value="N">` – die Nummer steht im `value`-Attribut,
     `src` wird bei Barcode-Markern ignoriert!
-  - `arjs="... detectionMode: mono_and_matrix; matrixCodeType: 3x3_HAMMING63; ..."`
-    – muss zu dem Marker-Format passen (Ordner `3x3_hamming_6_3` der Collection)
+  - `arjs="... detectionMode: mono_and_matrix; matrixCodeType: 4x4_BCH_13_9_3; ..."`
+    – muss zu dem Marker-Format passen (Ordner `4x4_bch_13_9_3` der Collection)
+- **Detektionsauflösung** – `canvasWidth`/`canvasHeight` in `config/machines.json`
+  (aktuell 640x480). Ohne diese Einstellung nutzt AR.js auf Smartphones nur
+  320x240 – für kleinere Marker drucke höher auflösen (z. B. 1280x960) oder
+  größer drucken.
 - **WebRTC** – Kamera-Zugriff (HTTPS erforderlich, auch im LAN-Test!)
 
 ## Browser-Unterstützung

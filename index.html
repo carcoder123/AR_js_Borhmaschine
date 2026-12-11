@@ -38,10 +38,11 @@
     Neue Marker anlegen/ändern geht über die Config-App (config_app/)
     oder direkt durch Bearbeiten von config/markers.json.
 
-    Wichtig für Barcode-Marker (3x3_hamming_6_3):
+    Wichtig für Barcode-Marker (4x4 BCH 13/9/3):
     - detectionMode: mono_and_matrix (Matrix-/Barcode-Erkennung muss aktiv sein)
-    - matrixCodeType: 3x3_HAMMING63 (passend zu den Markern aus der
-      artoolkit-barcode-markers-collection, Ordner 3x3_hamming_6_3)
+    - matrixCodeType: 4x4_BCH_13_9_3 (passend zu den Markern aus der
+      artoolkit-barcode-markers-collection, Ordner 4x4_bch_13_9_3;
+      512 gültige Werte 0-511)
     - <a-marker type="barcode" value="N"> – die Barcode-Nummer wird über
       "value" angegeben, NICHT über "src" (src wird bei Barcodes ignoriert)
 

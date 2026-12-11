@@ -96,9 +96,9 @@ rsvg-convert -w 1600 -h 1000 onoff-instruction.svg -o onoff-instruction.png
 
 ## 3. Einen neuen Barcode mit neuer Grafik hinzufügen
 
-Es gibt 100 vorbereitete Barcodes (Nummern 0–99). Die ersten vier
-(0–3) sind schon belegt. Beispiel: Wir fügen Barcode **4** mit einer
-"Akku wechseln"-Grafik hinzu.
+Es gibt 512 gültige Barcodes (Nummern 0–511, Format 4x4 BCH 13/9/3).
+Die ersten fünf (0–4) sind schon belegt. Beispiel: Wir fügen Barcode **5**
+mit einer "Akku wechseln"-Grafik hinzu.
 
 **Schritt 1 – Barcode-Bild erzeugen:**
 
@@ -106,8 +106,9 @@ Es gibt 100 vorbereitete Barcodes (Nummern 0–99). Die ersten vier
 python3 generate_assets.py marker qr
 ```
 
-Das erzeugt automatisch Bilder für die Barcodes 0 bis 9 im Ordner
-`marker/`. Für Barcode 4 nimmst du `marker/barcode_4.png`.
+Das erzeugt automatisch Bilder für die Barcodes 0 bis 4 im Ordner
+`marker/`. Für Barcode 5 erzeugst du das Bild über die Config-App (Wert 5
+eintragen) oder lädst `5.png` aus der offiziellen Collection.
 
 **Schritt 2 – Grafik vorbereiten:**
 Lege dein Anleitungsbild (PNG, am besten 1600 x 1000) in den Ordner
@@ -119,8 +120,8 @@ dem Block mit `value="3"` und über der Zeile `<!-- Kamera -->`) und
 füge dort ein:
 
 ```html
-<!-- ============ MARKER 5: AKKU (Barcode 4) ============ -->
-<a-marker type="barcode" value="4" id="marker-battery" smooth="true" smooth-count="3">
+<!-- ============ MARKER 5: AKKU (Barcode 5) ============ -->
+<a-marker type="barcode" value="5" id="marker-battery" smooth="true" smooth-count="3">
   <a-box
     width="1" height="1" depth="0.004"
     position="0 0 0"
@@ -173,7 +174,7 @@ füge dort ein:
 
 Der einfachste Trick: **Kopiere einen bestehenden Block** (z. B. den mit
 `value="3"`) und ändere nur drei Stellen:
-1. `value="3"` → `value="4"`  (die Barcode-Nummer!)
+1. `value="3"` → `value="5"`  (die Barcode-Nummer!)
 2. `src="images/guard-instruction.png"` → dein neues Bild
 3. `value="Sägeguide"` im `<a-text>` → dein neuer Titel
 4. (Saubere Arbeit:) `id="marker-guard"` → `id="marker-battery"` und den Kommentar darüber anpassen
@@ -192,7 +193,7 @@ Nummer dazu – wichtig: die Nummer muss exakt zur `value`-Nummer im
 HTML passen:
 
 ```js
-'4': {
+'5': {
   title: 'Akku wechseln',
   text: 'Der Akku sitzt am Handgriff. Zum Entnehmen den Entriegelungsknopf drücken.',
   steps: [
@@ -207,7 +208,7 @@ HTML passen:
 die 3D-Grafik am Marker funktioniert trotzdem.)
 
 **Schritt 5 – Barcode drucken und aufkleben:**
-`marker/barcode_4.png` ausdrucken (mindestens 5 x 5 cm, nicht
+`marker/barcode_5.png` ausdrucken (4 x 4 cm oder größer, nicht
 reflektierend) und auf die Bohrmaschine kleben.
 
 ---
@@ -220,6 +221,7 @@ reflektierend) und auf die Bohrmaschine kleben.
 | 1 | MARKER 2: BOHRFUTTER | `images/chuck-instruction.png` | `marker/barcode_1.png` |
 | 2 | MARKER 3: DREHZAHLREGELER | `images/speed-instruction.png` | `marker/barcode_2.png` |
 | 3 | MARKER 4: SÄGEGUARD | `images/guard-instruction.png` | `marker/barcode_3.png` |
+| 4 | (aus Config generiert) | `3d_models/white_mesh.glb` (3D-Modell) | `marker/barcode_4.png` |
 
 Die Zuordnung läuft **immer über die Nummer**: Das Bild `marker/barcode_N.png`
 wird gedruckt und aufgeklebt, und im HTML fängt der Block mit
